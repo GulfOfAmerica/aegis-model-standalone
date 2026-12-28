@@ -7,8 +7,12 @@ from dataclasses import dataclass, field
 import json
 from pathlib import Path
 from typing import Any
+import sys
 
 import yaml
+
+sys.path.insert(0, str(Path(__file__).parent))
+from version import __version__  # noqa: E402
 
 REQUIRED_STRING_FIELDS: tuple[str, ...] = ("id", "category", "title", "description")
 BUDGET_NUMERIC_FIELDS: tuple[str, ...] = ("max_wall_time_s", "max_tokens", "max_steps")
@@ -127,6 +131,7 @@ def validate_tasks_dir(tasks_dir: Path = DEFAULT_TASKS_DIR) -> ValidationResult:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Validate AutoBench task.yaml files")
+    parser.add_argument("--version", action="version", version=f"autobench {__version__}")
     parser.add_argument(
         "--tasks-dir",
         default=str(DEFAULT_TASKS_DIR),

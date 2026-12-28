@@ -21,6 +21,9 @@ import sys
 from pathlib import Path
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).parent))
+from version import __version__  # noqa: E402
+
 ROOT = Path(__file__).parent
 RESULTS = ROOT / "results"
 
@@ -122,7 +125,8 @@ def format_report(reports: dict[str, dict], fmt: str = "markdown") -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser()
+    p = argparse.ArgumentParser(description="AutoBench multi-model comparison")
+    p.add_argument("--version", action="version", version=f"autobench {__version__}")
     p.add_argument("models", nargs="*", help="Ollama models to benchmark")
     p.add_argument("--report-dir", default=str(RESULTS), help="Where to write JSON reports")
     p.add_argument("--summary-only", action="store_true",

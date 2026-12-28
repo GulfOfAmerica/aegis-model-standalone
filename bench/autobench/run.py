@@ -24,6 +24,9 @@ sys.path.insert(0, str(ROOT))
 from scorer import (  # noqa: E402
     TraceEvent, TaskResult, compute_scores, aggregate,
 )
+from version import __version__  # noqa: E402
+
+KNOWN_AGENTS = ("noop", "ollama")
 
 
 def load_yaml(path: Path) -> dict:
@@ -157,8 +160,14 @@ def run_one(task_dir: Path, agent) -> dict:
     }
 
 
-def main():
+def _fail(message: str, code: int = 2) -> int:
+    print(f"error: {message}", file=sys.stderr)
+    return code
+
+
+def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="AutoBench: autonomous agent benchmark")
+    p.add_argument("--version", action="version", version=f"autobench {__version__}")
     p.add_argument("--list", action="store_true", help="list discovered tasks")
     p.add_argument("--task", help="run a single task (category/name)")
     p.add_argument("--category", help="run all tasks in a category")
@@ -166,35 +175,58 @@ def main():
     p.add_argument("--agent", default="noop", help="agent adapter (ollama, noop)")
     p.add_argument("--model", help="model name (for ollama adapter)")
     p.add_argument("--report", help="write JSON report to path")
-    args = p.parse_args()
+    p.add_argument("--force", action="store_true",
+                   help="allow --report to overwrite an existing file")
+    args = p.parse_args(argv)
 
     if args.list:
         tasks = discover_tasks()
         if not tasks:
             print(f"No tasks found under {TASKS_ROOT}")
-            return
+            return 0
         for t in tasks:
             print(f"  {t.parent.name}/{t.name}")
-        return
+        return 0
+
+    if not (args.task or args.category or args.all):
+        p.print_help()
+        return 0
+
+    # Validate inputs before doing any work.
+    if args.agent not in KNOWN_AGENTS:
+        return _fail(f"unknown agent: {args.agent!r} (choose from: {', '.join(KNOWN_AGENTS)})")
+
+    if args.report:
+        report_path = Path(args.report)
+        if report_path.is_dir():
+            return _fail(f"--report path is a directory: {report_path}")
+        if report_path.exists() and not args.force:
+            return _fail(f"report already exists: {report_path} (use --force to overwrite)")
+        if report_path.parent and not report_path.parent.exists():
+            return _fail(f"--report directory does not exist: {report_path.parent}")
 
     if args.task:
+        if "/" not in args.task or args.task.startswith("/") or args.task.endswith("/"):
+            return _fail(f"--task must be in 'category/name' form, got {args.task!r}")
         cat, name = args.task.split("/", 1)
         candidates = [t for t in discover_tasks(cat) if t.name == name]
         if not candidates:
             print(f"task not found: {args.task}")
-            sys.exit(1)
+            return 1
         tasks = candidates
     elif args.category:
         tasks = discover_tasks(args.category)
-    elif args.all:
-        tasks = discover_tasks()
+        if not tasks:
+            known = sorted({t.parent.name for t in discover_tasks()})
+            print(f"No matching tasks for category {args.category!r}. "
+                  f"Known categories: {', '.join(known)}")
+            return 1
     else:
-        p.print_help()
-        return
+        tasks = discover_tasks()
 
     if not tasks:
         print("No matching tasks.")
-        return
+        return 1
 
     agent = load_agent(args.agent, model=args.model)
     results = []
@@ -224,7 +256,8 @@ def main():
     if args.report:
         Path(args.report).write_text(json.dumps(report, indent=2))
         print(f"Wrote report: {args.report}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

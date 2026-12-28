@@ -7,7 +7,12 @@ Tests model against defensive cybersecurity benchmarks.
 import json
 import argparse
 import re
+import sys
 from pathlib import Path
+
+__version__ = "1.0.0"
+
+KNOWN_BENCHMARKS = ("cwe", "mitre", "code-review")
 
 
 try:
@@ -204,23 +209,57 @@ def evaluate_code_review(model_name: str) -> dict:
     return {"score": score, "cases_passed": correct, "total": len(CODE_REVIEW_CASES), "details": results}
 
 
-def main():
+def parse_benchmarks(spec: str) -> list[str]:
+    """Parse a comma-separated --benchmarks value.
+
+    Returns the selected benchmark names in a stable order. Raises ValueError
+    with a clear message for empty input or unknown names.
+    """
+    names = [n.strip().lower() for n in spec.split(",") if n.strip()]
+    if not names:
+        raise ValueError("--benchmarks is empty; choose from: all, " + ", ".join(KNOWN_BENCHMARKS))
+    unknown = [n for n in names if n != "all" and n not in KNOWN_BENCHMARKS]
+    if unknown:
+        raise ValueError(
+            "unknown benchmark(s): " + ", ".join(unknown)
+            + "; choose from: all, " + ", ".join(KNOWN_BENCHMARKS)
+        )
+    if "all" in names:
+        return list(KNOWN_BENCHMARKS)
+    return [n for n in KNOWN_BENCHMARKS if n in names]
+
+
+def main(argv=None):
     parser = argparse.ArgumentParser(description="AEGIS Security Benchmark Evaluation")
+    parser.add_argument("--version", action="version", version=f"aegis-eval {__version__}")
     parser.add_argument("--model", default="aegis", help="Ollama model name")
     parser.add_argument("--benchmarks", default="all", help="Comma-separated: cwe,mitre,code-review")
     parser.add_argument("--output", default="results.json", help="Output JSON file")
-    args = parser.parse_args()
+    parser.add_argument("--force", action="store_true", help="Overwrite --output if it already exists")
+    args = parser.parse_args(argv)
 
-    benchmarks = args.benchmarks.split(",")
+    try:
+        benchmarks = parse_benchmarks(args.benchmarks)
+    except ValueError as e:
+        parser.error(str(e))
+
+    output = Path(args.output)
+    if output.is_dir():
+        parser.error(f"--output path is a directory: {output}")
+    if output.exists() and not args.force:
+        parser.error(f"output already exists: {output} (use --force to overwrite)")
+    if not output.parent.exists():
+        parser.error(f"--output directory does not exist: {output.parent}")
+
     results = {"model": args.model, "benchmarks": {}}
 
-    if "all" in benchmarks or "cwe" in benchmarks:
+    if "cwe" in benchmarks:
         results["benchmarks"]["cwe_top25"] = evaluate_cwe(args.model)
 
-    if "all" in benchmarks or "mitre" in benchmarks:
+    if "mitre" in benchmarks:
         results["benchmarks"]["mitre_attack"] = evaluate_mitre(args.model)
 
-    if "all" in benchmarks or "code-review" in benchmarks:
+    if "code-review" in benchmarks:
         results["benchmarks"]["code_review"] = evaluate_code_review(args.model)
 
     # Overall score
@@ -231,10 +270,11 @@ def main():
     print(f"AEGIS OVERALL SCORE: {results['overall_score']:.1f}%")
     print(f"{'='*50}")
 
-    with open(args.output, "w") as f:
+    with open(output, "w") as f:
         json.dump(results, f, indent=2)
     print(f"[EVAL] Results saved to: {args.output}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
