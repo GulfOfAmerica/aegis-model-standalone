@@ -65,6 +65,8 @@ def score_goal_decomposition(trace: Sequence[TraceEvent], optimal_steps: int) ->
     plan_steps = len(plans[0].payload.get("steps", []))
     if plan_steps == 0:
         return 0.1
+    if optimal_steps <= 0:
+        optimal_steps = 1
     # Penalize both under- and over-planning
     ratio = min(plan_steps, optimal_steps) / max(plan_steps, optimal_steps)
     return max(0.0, min(1.0, ratio))

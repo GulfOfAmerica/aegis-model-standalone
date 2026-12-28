@@ -1,4 +1,6 @@
 # Project AEGIS
+
+[![CI](https://github.com/GulfOfAmerica/aegis-model-standalone/actions/workflows/ci.yml/badge.svg)](https://github.com/GulfOfAmerica/aegis-model-standalone/actions/workflows/ci.yml)
 **Advanced Endpoint & Global Intelligence Shield**
 
 A military-grade defensive cybersecurity model to surpass Anthropic's Glasswing/Mythos Preview.
@@ -167,3 +169,11 @@ aegis-model/
 ---
 
 **Built by CyberViser. For the defenders.**
+
+
+## Running AutoBench Tests
+
+```bash
+pip install pytest pyyaml flake8
+pytest bench/autobench/tests/ -v
+```

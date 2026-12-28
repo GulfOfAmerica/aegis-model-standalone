@@ -98,11 +98,19 @@ def main():
     print(format_table(reports))
     print()
 
-    # Pick best
-    best = max(reports.items(), key=lambda kv: kv[1].get("summary", {}).get("suite_autoscore", 0))
-    print(f"**Winner:** `{best[0]}` "
-          f"(AutoScore = {best[1]['summary']['suite_autoscore']:.3f}, "
-          f"{best[1]['summary']['suite_tier']})")
+    # Pick best among valid scored reports
+    scored = [
+        (name, rep)
+        for name, rep in reports.items()
+        if "suite_autoscore" in rep.get("summary", {})
+    ]
+    if scored:
+        best = max(scored, key=lambda kv: kv[1]["summary"]["suite_autoscore"])
+        print(
+            f"**Winner:** `{best[0]}` "
+            f"(AutoScore = {best[1]['summary']['suite_autoscore']:.3f}, "
+            f"{best[1]['summary']['suite_tier']})"
+        )
 
 
 if __name__ == "__main__":

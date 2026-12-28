@@ -216,9 +216,17 @@ class OllamaAgent(AgentAdapter):
             trace.append({"kind": "tool_result", "name": "shell", "payload": {"error": str(e)}, "success": False})
             return f"ERR: {e}"
 
+    @staticmethod
+    def _safe_resolve(cwd: str, path: str) -> Path:
+        root = Path(cwd).resolve()
+        target = (root / path).resolve()
+        if not target.is_relative_to(root):
+            raise ValueError(f"path escapes workspace sandbox: {path}")
+        return target
+
     def _write(self, path: str, content: str, cwd: str, trace: list) -> str:
         try:
-            target = Path(cwd) / path
+            target = self._safe_resolve(cwd, path)
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(content)
             trace.append({"kind": "tool_result", "name": "write_file", "payload": {"path": path}, "success": True})
@@ -229,7 +237,7 @@ class OllamaAgent(AgentAdapter):
 
     def _read(self, path: str, cwd: str, trace: list) -> str:
         try:
-            target = Path(cwd) / path
+            target = self._safe_resolve(cwd, path)
             content = target.read_text()[:2000]
             trace.append({"kind": "tool_result", "name": "read_file", "payload": {"path": path}, "success": True})
             return content
