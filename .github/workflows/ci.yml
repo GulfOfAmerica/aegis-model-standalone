@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Lint & AutoBench Tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install test & lint dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install flake8 pytest pyyaml
+
+      - name: Syntax and static checks
+        run: |
+          flake8 src eval bench --count --select=E9,F63,F7,F82 --show-source --statistics
+          python -m py_compile src/*.py eval/*.py
+
+      - name: Run AutoBench unit tests
+        run: pytest bench/autobench/tests/ -v
