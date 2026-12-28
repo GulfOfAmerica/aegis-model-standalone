@@ -192,7 +192,7 @@ python bench/autobench/compare.py --summary-only --report-dir bench/autobench/re
 ### AutoBench CLI checks (Round 3)
 
 ```bash
-python bench/autobench/run.py --version          # autobench 1.0.0
+python bench/autobench/run.py --version          # autobench 1.1.0
 python bench/autobench/run.py --task code-synth/001-cidr-parser --report out.json
 python bench/autobench/run.py --task code-synth/001-cidr-parser --report out.json --force   # overwrite
 python eval/evaluate.py --benchmarks cwe,mitre --output eval.json

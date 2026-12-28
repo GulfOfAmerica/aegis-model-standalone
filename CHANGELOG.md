@@ -6,8 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-28
+
 ### Added
-- `--version` flag on `bench/autobench/run.py`, `compare.py`, `validate_tasks.py` and `eval/evaluate.py`, reporting `1.0.0` to match release v1.0.0 (shared `bench/autobench/version.py`).
+- `--version` flag on `bench/autobench/run.py`, `compare.py`, `validate_tasks.py` and `eval/evaluate.py`, reporting `1.1.0` to match release v1.1.0 (shared `bench/autobench/version.py`).
 - `run.py --force` and `eval/evaluate.py --force` to allow overwriting an existing report/output file.
 - Tests for the `run.py` CLI and the previously untested `eval/evaluate.py` (`bench/autobench/tests/test_round3_cli.py`).
 
