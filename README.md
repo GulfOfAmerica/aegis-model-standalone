@@ -177,3 +177,14 @@ aegis-model/
 pip install pytest pyyaml flake8
 pytest bench/autobench/tests/ -v
 ```
+
+### AutoBench Task Validation & Report Export
+
+```bash
+# Validate all bench/autobench/tasks/**/task.yaml schemas & duplicate IDs
+python bench/autobench/validate_tasks.py --json
+
+# Export multi-model comparison as Markdown or JSON
+python bench/autobench/compare.py --summary-only --report-dir bench/autobench/results --format markdown
+python bench/autobench/compare.py --summary-only --report-dir bench/autobench/results --format json
+```
