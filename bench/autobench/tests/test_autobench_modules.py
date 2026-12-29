@@ -71,7 +71,11 @@ class TestCompareHelpers:
         assert compare.load(tmp_path / "missing.json") is None
         bad = tmp_path / "bad.json"
         bad.write_text("{not valid json")
-        assert compare.load(bad) is None
+        # Round 4: corrupt reports load as an error report so they are shown
+        # as an error row instead of being silently skipped.
+        loaded = compare.load(bad)
+        assert loaded == {"summary": {}, "load_error": "unreadable or invalid JSON"}
+        assert compare.scored_summary(loaded) is None
 
         good = tmp_path / "good.json"
         good.write_text(json.dumps({"summary": {"suite_autoscore": 0.75}}))

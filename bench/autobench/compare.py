@@ -36,17 +36,50 @@ def run_model(model: str, results_dir: Path) -> Path:
         sys.executable, "-u", str(ROOT / "run.py"),
         "--all", "--agent", "ollama", "--model", model,
         "--report", str(out),
+        # run.py refuses to overwrite an existing report unless --force is
+        # given; re-benchmarking a model is meant to replace its old report.
+        "--force",
     ], check=False)
     return out
 
 
+DIMENSIONS = ("GD", "TS", "ER", "VD", "AQ", "AI")
+
+
 def load(path: Path) -> dict | None:
+    """Load a report file.
+
+    Returns None if the file does not exist. A file that cannot be read or
+    parsed, or whose top-level JSON value is not an object, is returned as an
+    error report (no usable summary) so it shows up as an error row instead
+    of crashing or silently disappearing. A leading UTF-8 BOM is tolerated.
+    """
     if not path.exists():
         return None
     try:
-        return json.loads(path.read_text())
-    except Exception:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return {"summary": {}, "load_error": "unreadable or invalid JSON"}
+    if not isinstance(data, dict):
+        return {"summary": {}, "load_error": "report is not a JSON object"}
+    return data
+
+
+def _is_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def scored_summary(report: Any) -> dict | None:
+    """Return the summary if the report can be rendered as a scored row, else None."""
+    if not isinstance(report, dict):
         return None
+    summary = report.get("summary")
+    if not isinstance(summary, dict) or not _is_number(summary.get("suite_autoscore")):
+        return None
+    means = summary.get("dimension_means")
+    if not isinstance(means, dict) or not all(_is_number(means.get(d)) for d in DIMENSIONS):
+        return None
+    return summary
 
 
 def format_table(reports: dict[str, dict]) -> str:
@@ -54,8 +87,8 @@ def format_table(reports: dict[str, dict]) -> str:
     rows.append("| Model | AutoScore | Tier | GD | TS | ER | VD | AQ | AI |")
     rows.append("|-------|-----------|------|----|----|----|----|----|-----|")
     for model, report in reports.items():
-        s = report.get("summary", {})
-        if "suite_autoscore" not in s:
+        s = scored_summary(report)
+        if s is None:
             rows.append(f"| `{model}` | — | error | — | — | — | — | — | — |")
             continue
         m = s["dimension_means"]
@@ -71,8 +104,8 @@ def build_json_report(reports: dict[str, dict]) -> dict[str, Any]:
     entries: list[dict[str, Any]] = []
     scored: list[tuple[str, dict[str, Any]]] = []
     for model, report in reports.items():
-        summary = report.get("summary", {})
-        if "suite_autoscore" not in summary:
+        summary = scored_summary(report)
+        if summary is None:
             entries.append({
                 "model": model,
                 "status": "error",
@@ -112,7 +145,7 @@ def format_report(reports: dict[str, dict], fmt: str = "markdown") -> str:
     scored = [
         (name, rep)
         for name, rep in reports.items()
-        if "suite_autoscore" in rep.get("summary", {})
+        if scored_summary(rep) is not None
     ]
     if scored:
         best = max(scored, key=lambda kv: kv[1]["summary"]["suite_autoscore"])
@@ -136,14 +169,21 @@ def main(argv: list[str] | None = None) -> int:
     args = p.parse_args(argv)
 
     results_dir = Path(args.report_dir)
-    results_dir.mkdir(parents=True, exist_ok=True)
+    if results_dir.exists() and not results_dir.is_dir():
+        print(f"ERR: --report-dir is not a directory: {results_dir}", file=sys.stderr)
+        return 2
+    try:
+        results_dir.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        print(f"ERR: cannot use --report-dir {results_dir}: {exc}", file=sys.stderr)
+        return 2
 
     reports: dict[str, dict] = {}
 
     if args.summary_only:
         for f in sorted(results_dir.glob("*.json")):
             data = load(f)
-            if data:
+            if data is not None:
                 reports[f.stem] = data
     else:
         if not args.models:

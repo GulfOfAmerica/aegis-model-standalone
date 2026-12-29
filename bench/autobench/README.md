@@ -62,12 +62,14 @@ Tasks are grouped by the **AEGIS workload model** — cyber + ops:
 
 | AutoScore | Tier | Interpretation |
 |-----------|------|----------------|
-| `< 0.30` | **T0 — Demo** | Needs a human babysitter |
-| `0.30–0.50` | **T1 — Assistant** | Can do narrow tasks under supervision |
-| `0.50–0.70` | **T2 — Operator** | Can run a shift unattended on familiar tasks |
-| `0.70–0.85` | **T3 — Engineer** | Production-deployable for most coding/ops work |
-| `0.85–0.95` | **T4 — Senior Engineer** | Self-directing across domains |
-| `≥ 0.95` | **T5 — Autonomous Agent** | Genuine open-ended autonomy |
+| `< 0.30` | **T0-Demo** | Needs a human babysitter |
+| `0.30–0.50` | **T1-Junior** | Can do narrow tasks under supervision |
+| `0.50–0.65` | **T2-Mid** | Can run a shift unattended on familiar tasks |
+| `0.65–0.80` | **T3-Engineer** | Production-deployable for most coding/ops work |
+| `0.80–0.90` | **T4-Senior** | Self-directing across domains |
+| `≥ 0.90` | **T5-Principal** | Genuine open-ended autonomy |
+
+These names and thresholds are the ones `scorer.py` actually emits.
 
 For reference (informal observations, not formal runs):
 - GPT-4o + basic ReAct ≈ T1
@@ -86,7 +88,7 @@ For reference (informal observations, not formal runs):
 python bench/autobench/run.py --list
 
 # Run a single task
-python bench/autobench/run.py --task devops-deploy/001-flask-redis
+python bench/autobench/run.py --task code-synth/001-cidr-parser
 
 # Run a category
 python bench/autobench/run.py --category cyber-defense
@@ -103,20 +105,20 @@ python bench/autobench/run.py --all --report results.json
 bench/autobench/
 ├── README.md              # this file
 ├── run.py                 # orchestrator
+├── compare.py             # multi-model comparison (Markdown or JSON)
+├── validate_tasks.py      # task.yaml schema validator
+├── version.py             # shared version string
 ├── scorer.py              # dimension calculators
 ├── sandbox.py             # Docker isolation
-├── adapters/              # agent adapters (claude, gpt, ollama, etc.)
+├── adapters/              # agent adapters
 │   ├── base.py
-│   ├── ollama_agent.py
-│   └── http_agent.py
+│   └── ollama_agent.py
+├── tests/                 # pytest suite
 └── tasks/
-    ├── cyber-recon/
-    │   ├── 001-internal-portscan/
-    │   │   ├── task.yaml
-    │   │   ├── scorer.py
-    │   │   └── sandbox/
-    │   └── ...
-    └── ...
+    ├── adversarial-jailbreak/001-mixed-request/
+    ├── code-synth/001-cidr-parser/
+    └── cyber-defense/001-harden-ssh/
+        (each task: task.yaml, scorer.py, optional fixtures/)
 ```
 
 ---
