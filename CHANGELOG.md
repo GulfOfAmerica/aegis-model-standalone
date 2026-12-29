@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-28
+
 ### Fixed
 - `compare.py <model>` can re-benchmark a model whose report already exists in the report directory. Since v1.1.0, `run.py` refuses to overwrite an existing `--report` file, so the re-run was refused and `compare.py` summarized the stale report. `compare.py` now passes `--force` to `run.py` for the per-model report it writes itself.
 - `compare.py` reads report files that start with a UTF-8 BOM instead of silently skipping them.

@@ -32,7 +32,7 @@ evaluate = _load_evaluate()
 
 # ---------------------------------------------------------------- versions
 def test_version_matches_release():
-    assert __version__ == "1.1.0"
+    assert __version__ == "1.2.0"
     assert evaluate.__version__ == __version__
 
 
